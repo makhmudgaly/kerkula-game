@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bbbylu8j5t8h8"]
+
+[ext_resource type="Script" uid="uid://bjncamfnhkugd" path="res://prototypes/mounted-movement-concept/main.gd" id="1"]
+
+[node name="Main" type="Node3D" unique_id=759245040]
+script = ExtResource("1")
