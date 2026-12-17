@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.flathub.ed1daf0bf - https://godotengine.org
+
+=== NAIVE seek steering, 20 matches x 180s sim ===
+goals total team0 175 / team1 181 (8.75 / 9.05 per match); matches where BOTH scored: 20/20; zero-goal matches: 0
+per match: pickups 18.6, pulls 14.2, possession changes 32.9, wall hits 19.7, stuck events 0.00
+worst across matches: loose stretch 1.8s, one-team possession 12.8s, pile-up 1.2s; mean loose share 18% of match
+mean carrier speed 8.5 m/s (carrier cap 11.2), mean hold 4.5s
+pullers inside pull range 27% of the time they are chasing a carrier
+AI cost (both teams, per physics tick): avg 60 us, max 301 us
+=== TURN-AWARE steering, 20 matches x 180s sim ===
+goals total team0 68 / team1 76 (3.40 / 3.80 per match); matches where BOTH scored: 18/20; zero-goal matches: 0
+per match: pickups 8.2, pulls 36.8, possession changes 45.0, wall hits 11.5, stuck events 0.00
+worst across matches: loose stretch 1.8s, one-team possession 12.0s, pile-up 2.2s; mean loose share 8% of match
+mean carrier speed 5.1 m/s (carrier cap 11.2), mean hold 3.7s
+pullers inside pull range 57% of the time they are chasing a carrier
+AI cost (both teams, per physics tick): avg 66 us, max 936 us
