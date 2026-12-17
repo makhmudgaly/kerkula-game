@@ -123,7 +123,97 @@ items: []
 #   output_range[min, max], added
 # Optional: expression (the actual formula), notes
 
-formulas: []
+formulas:
+  - name: move_vector
+    status: active
+    source: design/gdd/input-control-mapping.md
+    referenced_by:
+      - design/gdd/input-control-mapping.md
+    variables:
+      - move_up
+      - move_down
+      - move_left
+      - move_right
+    output_range: [0, 1]
+    expression: "x = move_right - move_left; y = move_down - move_up; v = (x, y); move_vector = v if |v| <= 1 else v / |v|"
+    notes: "Screen-intent space (y positive downward), unit-clamped, never smoothed. #10 and #11 convert it to a world direction using #2's fixed-camera basis; their GDDs do not exist yet, so referenced_by lists only the owner. Bond-, stage- and mass-independent by rule R3."
+    added: 2026-12-16
+    revised: ""
+
+  - name: movement_basis
+    status: active
+    source: design/gdd/fixed-camera.md
+    referenced_by:
+      - design/gdd/fixed-camera.md
+      - design/gdd/input-control-mapping.md   # converts move_vector (R7); #10 and #11 GDDs not yet written
+    variables:
+      - yaw
+      - mv
+    output_range: [0, 1]
+    expression: "fwd = (-sin(yaw), 0, -cos(yaw)); right = (cos(yaw), 0, -sin(yaw)); world_dir = right * mv.x + fwd * (-mv.y)"
+    notes: "Constant ground-plane basis (yaw is fixed and never rotates), orthonormal so |world_dir| = |mv|; no raycast, slope and Bond have no effect. Output is the world direction #10 and #11 move along. Engine axis convention is NOT SOURCEABLE; verified in integration test I2."
+    added: 2026-12-16
+    revised: ""
+
+  - name: world_metres_to_pixels
+    status: active
+    source: design/gdd/fixed-camera.md
+    referenced_by:
+      - design/gdd/fixed-camera.md
+    variables:
+      - viewport_h
+      - depth
+      - fov_v
+      - pitch
+    output_range: [0, 1000000]
+    expression: "ppm_x = viewport_h / (2 * depth * tan(fov_v / 2)) (perspective); ppm_x = viewport_h / ortho_height_m (orthographic); ppm_y_ground = ppm_x * sin(|pitch|)"
+    notes: "Feeds #3's aim sway: #3 specifies sway in world metres at the target plane and this converts to pixels. Upper bound is a placeholder; the value falls as depth rises. #3 GDD not yet written, so referenced_by lists only the owner."
+    added: 2026-12-16
+    revised: ""
+
+  - name: id_validity
+    status: active
+    source: design/gdd/world-state-fact-store.md
+    referenced_by:
+      - design/gdd/world-state-fact-store.md   # every system that writes facts must pass this; GDDs not yet written
+    variables:
+      - id
+      - ever_registered
+    output_range: [0, 1]
+    expression: "valid(id) = id matches ^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$ AND id is not in ever_registered (including retired ids)"
+    notes: "Output is boolean (1 valid, 0 a boot error). Ids are ASCII, namespaced, language-neutral and never reused; Kazakh is the source language, so ids never change with the interface language."
+    added: 2026-12-17
+    revised: ""
+
+  - name: restore_order
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md   # every provider's requires; provider GDDs not yet written
+    variables:
+      - id
+      - requires
+    output_range: [0, 1000]
+    expression: "Kahn topological sort over each provider's requires; among ready providers take the smallest id; a cycle exists if the sorted count is less than the registered count"
+    notes: "Output is a permutation of every registered provider (count capped at a placeholder), or a registration-time error naming the leftover ids. Each provider's requires must be acyclic and name a registered id. The expected order today is #8, #5, #4, #18, #19, #21, but real ids are namespaced strings compared bytewise, so tests assert 'every provider after its requires' plus determinism."
+    added: 2026-12-16
+    revised: ""
+
+  - name: projected_size_px
+    status: active
+    source: design/gdd/fixed-camera.md
+    referenced_by:
+      - design/gdd/fixed-camera.md
+    variables:
+      - size_m
+      - viewport_h
+      - depth
+      - fov_v
+    output_range: [0, 1000000]
+    expression: "px = size_m * (viewport_h / 2) / (depth * tan(fov_v / 2)) (perspective); px = size_m * viewport_h / ortho_height_m (orthographic)"
+    notes: "Drives the readability floors. #12 and #9 check heads and body parts against head_readability_floor_px at maximum engagement range. A 0.25 m head is an assumption until creature art exists. Upper bound is a placeholder."
+    added: 2026-12-16
+    revised: ""
 
 # Example:
 #
@@ -156,7 +246,107 @@ formulas: []
 #
 # Required fields: name, status, source, referenced_by, value, unit, added
 
-constants: []
+constants:
+  - name: input_latency_budget_ticks
+    status: active
+    source: design/gdd/input-control-mapping.md
+    referenced_by:
+      - design/gdd/input-control-mapping.md
+    value: 1
+    unit: physics ticks (16.67 ms at 60 Hz)
+    added: 2026-12-16
+    revised: ""
+
+  - name: head_readability_floor_px
+    status: active
+    source: design/gdd/fixed-camera.md
+    referenced_by:
+      - design/gdd/fixed-camera.md
+    value: 24
+    unit: px at 1080p (a target's eye or head at the maximum engagement range; range 24 to 32)
+    added: 2026-12-16
+    revised: ""
+
+  - name: text_floor_body_px
+    status: active
+    source: design/gdd/fixed-camera.md
+    referenced_by:
+      - design/gdd/fixed-camera.md
+    value: 24
+    unit: px at 1080p (body text, rendered in screen space by #33)
+    added: 2026-12-16
+    revised: ""
+
+  - name: text_floor_secondary_px
+    status: active
+    source: design/gdd/fixed-camera.md
+    referenced_by:
+      - design/gdd/fixed-camera.md
+    value: 20
+    unit: px at 1080p (secondary text floor, rendered in screen space by #33)
+    added: 2026-12-16
+    revised: ""
+
+  - name: earned_save_delay_s
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md   # #4, #5, #18 GDDs not yet written; they rely on this bound
+    value: 10
+    unit: seconds (default; safe range 2 to 30; the bound on how long an earned change may stay unsaved)
+    added: 2026-12-16
+    revised: ""
+
+  - name: save_size_hard_cap_bytes
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md   # #5 fact store must keep its data under this; GDD not yet written
+    value: 4194304
+    unit: bytes (default 4 MB; range 1 to 16 MB; a larger file is refused unparsed and never written)
+    added: 2026-12-16
+    revised: ""
+
+  - name: integer_encoding_limit
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md   # every provider's integer fields; provider GDDs not yet written
+    value: 9007199254740991
+    unit: largest integer stored as a number (2^53 - 1); larger integers are stored as decimal strings
+    added: 2026-12-16
+    revised: ""
+
+  - name: hub_density_max
+    status: active
+    source: design/gdd/world-state-fact-store.md
+    referenced_by:
+      - design/gdd/world-state-fact-store.md   # #23 Hubs reads this cap; GDD not yet written
+    value: 3
+    unit: remembered changes shown on a hub return (default; safe range 1 to 5)
+    added: 2026-12-17
+    revised: ""
+
+  - name: avoidance_denominator
+    status: active
+    source: design/gdd/world-state-fact-store.md
+    referenced_by:
+      - design/gdd/world-state-fact-store.md   # #16b and #22 content authors work to this check; GDDs not yet written
+    value: 4
+    unit: at most 1 in N of an act's authored witness beats may allow the retreat acknowledgement (a constant, decision F2)
+    added: 2026-12-17
+    revised: ""
+
+  - name: max_facts
+    status: active
+    source: design/gdd/world-state-fact-store.md
+    referenced_by:
+      - design/gdd/world-state-fact-store.md
+      - design/gdd/save-load.md   # the store's share of the save size gate
+    value: 512
+    unit: committed fact records (default; safe range 64 to 2048)
+    added: 2026-12-17
+    revised: ""
 
 # Example:
 #
